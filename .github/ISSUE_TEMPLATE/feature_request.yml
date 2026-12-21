@@ -1,0 +1,21 @@
+name: Feature request
+description: A new language for outline, a new tool, or a better way to save tokens
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What wastes tokens today?
+      description: Describe what the model reads that it did not need.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed tool or change
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Contribution
+      options:
+        - label: I'd like to open a PR for this

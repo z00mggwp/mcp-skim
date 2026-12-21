@@ -1,0 +1,42 @@
+name: Bug report
+description: A tool returned something wrong, missed a declaration, or the server misbehaved
+labels: [bug]
+body:
+  - type: dropdown
+    id: tool
+    attributes:
+      label: Tool
+      options:
+        - outline
+        - read_lines
+        - find_symbol
+        - search
+        - tree
+        - compress
+        - savings
+        - server / protocol
+    validations:
+      required: true
+  - type: input
+    id: client
+    attributes:
+      label: MCP client and version
+      placeholder: Claude Code 2.x, Claude Desktop, Cursor, VS Code, ...
+  - type: textarea
+    id: input
+    attributes:
+      label: Input (a small file snippet or the tool arguments)
+      description: Do not paste private code or secrets — a minimal synthetic example is best.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs actual output
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: mcp-skim version / OS / Node version

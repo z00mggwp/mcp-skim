@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-21
+
+### Added
+
+- MCP server over stdio (protocol versions 2024-11-05 to 2025-11-25), zero dependencies.
+- Tools: `outline`, `read_lines`, `find_symbol`, `search`, `tree`, `compress`, `savings`.
+- Outline support for JS/TS, Python, Go, Rust, Java, Kotlin, C#, PHP, Swift, Scala, Dart and Markdown.
+- Workspace confinement (including symlinks), ignored folders, binary and large-file skipping.
+- `--tools` flag to expose a subset of tools; library API (`createServer`, `outline`, `compressText`).
+
+[Unreleased]: https://github.com/z00mggwp/mcp-skim/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/z00mggwp/mcp-skim/releases/tag/v0.1.0

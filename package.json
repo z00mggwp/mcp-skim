@@ -1,0 +1,84 @@
+{
+  "name": "mcp-skim",
+  "version": "0.1.0",
+  "description": "Local MCP server that cuts token usage for Claude Code, Cursor and other AI coding agents: file outlines, line ranges, symbol lookup, compact search and log compression. Read-only, zero dependencies.",
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "claude",
+    "claude-code",
+    "cursor",
+    "tokens",
+    "token-usage",
+    "context-window",
+    "rate-limit",
+    "ai",
+    "llm",
+    "coding-agent",
+    "outline",
+    "code-search"
+  ],
+  "license": "MIT",
+  "author": "z00mggwp",
+  "homepage": "https://github.com/z00mggwp/mcp-skim#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/z00mggwp/mcp-skim.git"
+  },
+  "bugs": {
+    "url": "https://github.com/z00mggwp/mcp-skim/issues"
+  },
+  "type": "module",
+  "bin": {
+    "mcp-skim": "dist/cli.js"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run lint && npm run typecheck && npm test",
+    "prepublishOnly": "npm run check && npm run build"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  }
+}
