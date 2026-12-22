@@ -5,6 +5,23 @@ import { PassThrough } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, serveStdio, type SkimServer } from '../src/index.js';
 
+it('applies the configured file size limit to scans and direct reads', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'skim-size-'));
+  try {
+    writeFileSync(join(dir, 'small.ts'), 'needle'.padEnd(1000));
+    writeFileSync(join(dir, 'large.ts'), 'needle'.padEnd(1001));
+    const limited = createServer({ root: dir, maxFileBytes: 1000 });
+    const run = (name: string, args: Record<string, unknown>) =>
+      limited.handle({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } });
+    const matches = JSON.stringify(await run('search', { pattern: 'needle' }));
+    expect(matches).toContain('small.ts');
+    expect(matches).not.toContain('large.ts');
+    expect(JSON.stringify(await run('outline', { path: 'large.ts' }))).toContain('File too large');
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
 let root: string;
 let server: SkimServer;
 let nextId = 1;

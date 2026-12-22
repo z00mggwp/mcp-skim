@@ -7,8 +7,9 @@ const args = process.argv.slice(2);
 if (args.includes('--help') || args.includes('-h')) {
   process.stderr.write(
     `${SERVER_NAME} ${SERVER_VERSION} — token-saving MCP server (stdio)\n\n` +
-      `Usage: mcp-skim [workspace-dir] [--tools outline,read_lines,...]\n\n` +
+      `Usage: mcp-skim [workspace-dir] [--tools outline,read_lines,...] [--max-file-size <KB>]\n\n` +
       `  workspace-dir   Root folder the tools may read. Default: $MCP_SKIM_ROOT or the current directory.\n` +
+      `  --max-file-size Positive integer KB (1000 bytes). Default: $MCP_SKIM_MAX_FILE_KB or 1000 for scans.\n` +
       `  --tools         Comma-separated subset of tools to expose.\n`,
   );
   process.exit(0);
@@ -20,7 +21,16 @@ if (args.includes('--version') || args.includes('-v')) {
 
 const toolsIdx = args.indexOf('--tools');
 const tools = toolsIdx !== -1 ? args[toolsIdx + 1]?.split(',').map((s) => s.trim()) : undefined;
-const positional = args.filter((a, i) => !a.startsWith('--') && (toolsIdx === -1 || i !== toolsIdx + 1));
+const sizeIdx = args.indexOf('--max-file-size');
+const size = sizeIdx === -1 ? process.env.MCP_SKIM_MAX_FILE_KB : (args[sizeIdx + 1] ?? '');
+const maxFileBytes = size === undefined ? undefined : Number(size) * 1000;
+if (size !== undefined && (!/^\d+$/.test(size) || !Number.isSafeInteger(maxFileBytes) || Number(size) < 1)) {
+  process.stderr.write('Expected a positive integer in KB for --max-file-size or MCP_SKIM_MAX_FILE_KB\n');
+  process.exit(1);
+}
+const positional = args.filter(
+  (a, i) => !a.startsWith('--') && (toolsIdx === -1 || i !== toolsIdx + 1) && (sizeIdx === -1 || i !== sizeIdx + 1),
+);
 const root = resolve(positional[0] ?? process.env.MCP_SKIM_ROOT ?? process.cwd());
 
 if (!existsSync(root) || !statSync(root).isDirectory()) {
@@ -28,5 +38,5 @@ if (!existsSync(root) || !statSync(root).isDirectory()) {
   process.exit(1);
 }
 
-serveStdio({ root, tools });
+serveStdio({ root, tools, maxFileBytes });
 process.stderr.write(`${SERVER_NAME} ${SERVER_VERSION} serving ${root}\n`);

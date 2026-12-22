@@ -8,6 +8,7 @@ import { estimateTokens, formatTokens, type Stats } from './tokens.js';
 export interface ToolContext {
   root: string;
   stats: Stats;
+  maxFileBytes?: number;
 }
 
 export interface ToolDef {
@@ -63,7 +64,7 @@ const outlineTool: ToolDef = {
   run(args, ctx) {
     const path = str(args, 'path')!;
     const abs = safeResolve(ctx.root, path);
-    const text = readText(abs);
+    const text = readText(abs, ctx.maxFileBytes);
     const lines = text.split(/\r?\n/).length;
     const full = estimateTokens(text);
     let out: string;
@@ -97,7 +98,7 @@ const readLinesTool: ToolDef = {
   run(args, ctx) {
     const path = str(args, 'path')!;
     const abs = safeResolve(ctx.root, path);
-    const text = readText(abs);
+    const text = readText(abs, ctx.maxFileBytes);
     const all = text.split(/\r?\n/);
     const start = int(args, 'start', 1, 1, all.length);
     const end = int(args, 'end', start + 99, start, Math.min(all.length, start + 399));
@@ -148,11 +149,11 @@ const searchTool: ToolDef = {
     let shown = 0;
     let files = 0;
     let baselineChars = 0;
-    for (const f of walkFiles(ctx.root, str(args, 'path', false) ?? '.', { glob: str(args, 'glob', false) })) {
+    for (const f of walkFiles(ctx.root, str(args, 'path', false) ?? '.', { glob: str(args, 'glob', false), maxFileBytes: ctx.maxFileBytes })) {
       let text: string;
       try {
         if (isBinary(f.abs)) continue;
-        text = readText(f.abs);
+        text = readText(f.abs, ctx.maxFileBytes);
       } catch {
         continue;
       }
@@ -213,11 +214,11 @@ const findSymbolTool: ToolDef = {
     const n = int(args, 'lines', 30, 1, 200);
     const results: string[] = [];
     let baseline = 0;
-    for (const f of walkFiles(ctx.root, str(args, 'path', false) ?? '.')) {
+    for (const f of walkFiles(ctx.root, str(args, 'path', false) ?? '.', { maxFileBytes: ctx.maxFileBytes })) {
       if (!supportsOutline(f.abs)) continue;
       let text: string;
       try {
-        text = readText(f.abs);
+        text = readText(f.abs, ctx.maxFileBytes);
       } catch {
         continue;
       }
@@ -320,7 +321,7 @@ const compressTool: ToolDef = {
     },
   },
   run(args, ctx) {
-    const text = str(args, 'text', false) ?? readText(safeResolve(ctx.root, str(args, 'path')!));
+    const text = str(args, 'text', false) ?? readText(safeResolve(ctx.root, str(args, 'path')!), ctx.maxFileBytes);
     const r = compressText(text, { maxLines: int(args, 'max_lines', 200, 10, 2000) });
     const before = estimateTokens(text);
     const after = estimateTokens(r.text);

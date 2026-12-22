@@ -21,6 +21,7 @@ export interface ServerOptions {
   root: string;
   /** Only expose these tools (by name). Default: all. */
   tools?: readonly string[];
+  maxFileBytes?: number;
 }
 
 export interface SkimServer {
@@ -35,7 +36,7 @@ const ok = (id: Id, result: unknown) => ({ jsonrpc: '2.0', id, result });
 /** Creates a transport-independent MCP server. */
 export function createServer(options: ServerOptions): SkimServer {
   const stats = new Stats();
-  const ctx: ToolContext = { root: options.root, stats };
+  const ctx: ToolContext = { root: options.root, stats, maxFileBytes: options.maxFileBytes };
   const tools = options.tools ? TOOLS.filter((t) => options.tools!.includes(t.name)) : TOOLS;
 
   async function handle(message: unknown): Promise<object | undefined> {
