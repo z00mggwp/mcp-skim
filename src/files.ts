@@ -41,10 +41,10 @@ export function isBinary(abs: string): boolean {
   }
 }
 
-export function readText(abs: string): string {
+export function readText(abs: string, maxFileBytes = MAX_FILE_BYTES * 5): string {
   const st = statSync(abs);
   if (!st.isFile()) throw new PathError('Not a file');
-  if (st.size > MAX_FILE_BYTES * 5) throw new PathError(`File too large (${st.size} bytes)`);
+  if (st.size > maxFileBytes) throw new PathError(`File too large (${st.size} bytes)`);
   if (isBinary(abs)) throw new PathError('Binary file');
   return readFileSync(abs, 'utf8');
 }
@@ -76,6 +76,7 @@ export function globToRegExp(glob: string): RegExp {
 export interface WalkOptions {
   glob?: string;
   maxFiles?: number;
+  maxFileBytes?: number;
 }
 
 /** Yields workspace-relative file paths, skipping ignored dirs, dotfiles dirs and big/binary files. */
@@ -87,6 +88,7 @@ export function* walkFiles(root: string, start: string, opts: WalkOptions = {}):
   const stack = [startAbs];
   const st0 = statSync(startAbs);
   if (st0.isFile()) {
+    if (opts.maxFileBytes !== undefined && st0.size > opts.maxFileBytes) return;
     yield { abs: startAbs, rel: toRel(root, startAbs) };
     return;
   }
@@ -108,7 +110,7 @@ export function* walkFiles(root: string, start: string, opts: WalkOptions = {}):
         const rel = toRel(root, abs);
         if (re && !re.test(rel)) continue;
         try {
-          if (statSync(abs).size > MAX_FILE_BYTES) continue;
+          if (statSync(abs).size > (opts.maxFileBytes ?? MAX_FILE_BYTES)) continue;
         } catch {
           continue;
         }

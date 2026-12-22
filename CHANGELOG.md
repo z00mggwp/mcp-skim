@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Set a file size limit for scans and direct reads with `--max-file-size <KB>` or `MCP_SKIM_MAX_FILE_KB`.
+
 ## [0.1.0] - 2026-12-21
 
 ### Added

@@ -130,7 +130,8 @@ and lower API bills.
 - **Read-only.** No tool writes, deletes or executes anything. Every tool is marked `readOnlyHint`.
 - **Workspace-confined.** All paths are resolved inside the workspace root; `..` and symlinks that point
   outside it are refused.
-- Skips `node_modules`, `.git`, build output, hidden folders, binary files and files over 1 MB.
+- Skips `node_modules`, `.git`, build output, hidden folders, binary files and files over 1 MB during scans. Direct reads default to 5 MB.
+- Set a common limit for scans and reads with `mcp-skim . --max-file-size 500` or `MCP_SKIM_MAX_FILE_KB=500`. Use a positive integer in KB (1000 bytes). The flag takes precedence.
 - No network access, no telemetry.
 
 ## Library use
