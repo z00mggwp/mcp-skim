@@ -50,7 +50,7 @@ export function readText(abs: string, maxFileBytes = MAX_FILE_BYTES * 5): string
 }
 
 /** Minimal glob: `*`, `**`, `?`, `{a,b}`. Matched against the workspace-relative path with `/`. */
-export function globToRegExp(glob: string): RegExp {
+export function globToRegExp(glob: string, anchored = glob.includes('/')): RegExp {
   let re = '';
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i]!;
@@ -70,7 +70,40 @@ export function globToRegExp(glob: string): RegExp {
     } else re += c.replace(/[.+^$()|[\]\\]/g, '\\$&');
   }
   // A glob without a slash matches the file name anywhere: `*.ts`
-  return new RegExp(glob.includes('/') ? `^${re}$` : `(?:^|/)${re}$`);
+  return new RegExp(anchored ? `^${re}$` : `(?:^|/)${re}$`);
+}
+
+export type IgnoreFilter = (rel: string, isDir: boolean) => boolean;
+
+/** Rules of the workspace's root `.gitignore`. The last matching rule wins, as in git. */
+export function loadGitignore(root: string): IgnoreFilter {
+  let text: string;
+  try {
+    text = readFileSync(join(root, '.gitignore'), 'utf8');
+  } catch {
+    return () => false;
+  }
+  const rules: { re: RegExp; negated: boolean; dirOnly: boolean }[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    let line = raw.trimEnd();
+    if (line === '' || line.startsWith('#')) continue;
+    const negated = line.startsWith('!');
+    if (negated) line = line.slice(1);
+    const dirOnly = line.endsWith('/');
+    if (dirOnly) line = line.slice(0, -1);
+    // A slash at the start or in the middle ties the pattern to the root.
+    const anchored = line.includes('/');
+    if (line.startsWith('/')) line = line.slice(1);
+    if (line === '') continue;
+    rules.push({ re: globToRegExp(line, anchored), negated, dirOnly });
+  }
+  return (rel, isDir) => {
+    let ignored = false;
+    for (const r of rules) {
+      if ((isDir || !r.dirOnly) && r.re.test(rel)) ignored = !r.negated;
+    }
+    return ignored;
+  };
 }
 
 export interface WalkOptions {
@@ -79,7 +112,7 @@ export interface WalkOptions {
   maxFileBytes?: number;
 }
 
-/** Yields workspace-relative file paths, skipping ignored dirs, dotfiles dirs and big/binary files. */
+/** Yields workspace-relative file paths, skipping ignored dirs, `.gitignore` matches, dotfiles dirs and big/binary files. */
 export function* walkFiles(root: string, start: string, opts: WalkOptions = {}): Generator<{ abs: string; rel: string }> {
   const re = opts.glob ? globToRegExp(opts.glob) : undefined;
   const max = opts.maxFiles ?? 20_000;
@@ -92,6 +125,7 @@ export function* walkFiles(root: string, start: string, opts: WalkOptions = {}):
     yield { abs: startAbs, rel: toRel(root, startAbs) };
     return;
   }
+  const ignored = loadGitignore(root);
   while (stack.length) {
     const dir = stack.pop()!;
     let entries;
@@ -105,10 +139,11 @@ export function* walkFiles(root: string, start: string, opts: WalkOptions = {}):
       const abs = join(dir, e.name);
       if (e.isDirectory()) {
         if (IGNORED_DIRS.has(e.name) || (e.name.startsWith('.') && e.name !== '.github')) continue;
+        if (ignored(toRel(root, abs), true)) continue;
         stack.push(abs);
       } else if (e.isFile()) {
         const rel = toRel(root, abs);
-        if (re && !re.test(rel)) continue;
+        if (ignored(rel, false) || (re && !re.test(rel))) continue;
         try {
           if (statSync(abs).size > (opts.maxFileBytes ?? MAX_FILE_BYTES)) continue;
         } catch {

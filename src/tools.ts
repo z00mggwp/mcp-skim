@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { compressText } from './compress.js';
-import { IGNORED_DIRS, isBinary, readText, safeResolve, toRel, walkFiles } from './files.js';
+import { IGNORED_DIRS, isBinary, loadGitignore, readText, safeResolve, toRel, walkFiles } from './files.js';
 import { formatOutline, outline, supportsOutline } from './outline.js';
 import { estimateTokens, formatTokens, type Stats } from './tokens.js';
 
@@ -117,7 +117,7 @@ function escapeRe(s: string): string {
 const searchTool: ToolDef = {
   name: 'search',
   description:
-    'Search file contents in the workspace (skips node_modules, .git, dist, build, binaries). ' +
+    'Search file contents in the workspace (skips node_modules, .git, dist, build, binaries and .gitignore matches). ' +
     'Returns compact results grouped by file, long lines shortened. Literal text by default; set regex=true for a regular expression.',
   inputSchema: {
     type: 'object',
@@ -243,7 +243,7 @@ const findSymbolTool: ToolDef = {
 
 const treeTool: ToolDef = {
   name: 'tree',
-  description: 'Compact directory tree (ignores node_modules, .git, build output). Large folders are summarised.',
+  description: 'Compact directory tree (ignores node_modules, .git, build output and .gitignore matches). Large folders are summarised.',
   inputSchema: {
     type: 'object',
     properties: {
@@ -256,12 +256,15 @@ const treeTool: ToolDef = {
     const depth = int(args, 'depth', 3, 1, 8);
     const out: string[] = [toRel(ctx.root, rootAbs) + '/'];
     let fullEntries = 0;
+    const ignored = loadGitignore(ctx.root);
     const PER_DIR = 25;
     const walk = (dir: string, level: number, indent: string) => {
       let entries;
       try {
         entries = readdirSync(dir, { withFileTypes: true }).filter(
-          (e) => !(e.isDirectory() && (IGNORED_DIRS.has(e.name) || (e.name.startsWith('.') && e.name !== '.github'))),
+          (e) =>
+            !(e.isDirectory() && (IGNORED_DIRS.has(e.name) || (e.name.startsWith('.') && e.name !== '.github'))) &&
+            !ignored(toRel(ctx.root, join(dir, e.name)), e.isDirectory()),
         );
       } catch {
         return;
@@ -318,11 +321,19 @@ const compressTool: ToolDef = {
       text: { type: 'string', description: 'The text to compress' },
       path: { type: 'string', description: 'Or: a log file in the workspace' },
       max_lines: { type: 'integer', default: 200, maximum: 2000 },
+      mode: {
+        type: 'string',
+        enum: ['log', 'diff'],
+        default: 'log',
+        description: '"diff" for git diffs: lock, dist and minified files become one line, other hunks stay unchanged',
+      },
     },
   },
   run(args, ctx) {
     const text = str(args, 'text', false) ?? readText(safeResolve(ctx.root, str(args, 'path')!), ctx.maxFileBytes);
-    const r = compressText(text, { maxLines: int(args, 'max_lines', 200, 10, 2000) });
+    const mode = str(args, 'mode', false) ?? 'log';
+    if (mode !== 'log' && mode !== 'diff') throw new ArgError('Argument "mode" must be "log" or "diff"');
+    const r = compressText(text, { maxLines: int(args, 'max_lines', 200, 10, 2000), mode });
     const before = estimateTokens(text);
     const after = estimateTokens(r.text);
     const out = `[${r.linesBefore} -> ${r.linesAfter} lines, ~${formatTokens(before)} -> ~${formatTokens(after)} tokens]\n${r.text}`;

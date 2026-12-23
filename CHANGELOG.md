@@ -11,6 +11,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `search`, `find_symbol` and `tree` skip what the root `.gitignore` excludes.
+- `compress` has a `diff` mode that collapses lock, dist and minified files.
 - Set a file size limit for scans and direct reads with `--max-file-size <KB>` or `MCP_SKIM_MAX_FILE_KB`.
 
 ## [0.1.0] - 2026-12-21

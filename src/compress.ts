@@ -1,4 +1,6 @@
 export interface CompressOptions {
+  /** "diff" keeps hunks as they are and collapses lock, dist and minified files. Default "log". */
+  mode?: 'log' | 'diff';
   /** Keep at most this many lines (head and tail are kept). Default 200. */
   maxLines?: number;
   /** Truncate single lines longer than this. Default 400. */
@@ -24,6 +26,42 @@ function shape(line: string): string {
 
 const NODE_MODULES_FRAME = /^\s*at\s.*(?:node_modules|node:internal|internal\/)/;
 
+const GENERATED_FILE =
+  /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|poetry\.lock|uv\.lock|Gemfile\.lock|composer\.lock|go\.sum)$|(?:^|\/)(?:dist|build)\/|\.min\.(?:js|css)$|\.map$/;
+
+/** Replaces each generated file's section of a git diff with a one-line summary. */
+function collapseDiff(lines: string[]): string[] {
+  const out: string[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const path = /^diff --git a\/.* b\/(.*)$/.exec(lines[i]!)?.[1];
+    if (path === undefined || !GENERATED_FILE.test(path)) {
+      out.push(lines[i++]!);
+      continue;
+    }
+    let added = 0;
+    let removed = 0;
+    let inHunk = false;
+    for (i++; i < lines.length && !lines[i]!.startsWith('diff --git '); i++) {
+      const l = lines[i]!;
+      if (l.startsWith('@@')) inHunk = true;
+      else if (inHunk && l.startsWith('+')) added++;
+      else if (inHunk && l.startsWith('-')) removed++;
+    }
+    out.push(`${path}: +${added} -${removed} (collapsed)`);
+  }
+  return out;
+}
+
+/** Truncates very long lines and keeps the head and tail of very long output. */
+function limit(lines: string[], maxLines: number, maxLen: number): string[] {
+  const cut = lines.map((l) => (l.length > maxLen ? `${l.slice(0, maxLen)}... (+${l.length - maxLen} chars)` : l));
+  if (cut.length <= maxLines) return cut;
+  const head = Math.ceil(maxLines * 0.6);
+  const tail = maxLines - head;
+  return [...cut.slice(0, head), `... ${cut.length - head - tail} lines omitted ...`, ...cut.slice(cut.length - tail)];
+}
+
 /**
  * Shrinks noisy tool output (test runs, build logs, stack traces) without losing the signal:
  * strips ANSI colours and progress bars, collapses repeated and near-identical lines,
@@ -35,6 +73,10 @@ export function compressText(input: string, options: CompressOptions = {}): Comp
 
   const raw = input.replace(ANSI, '').split(/\r?\n/);
   const linesBefore = raw.length;
+  if (options.mode === 'diff') {
+    const kept = limit(collapseDiff(raw), maxLines, maxLen);
+    return { text: kept.join('\n'), linesBefore, linesAfter: kept.length };
+  }
   // Progress bars rewrite the same line with \r: keep only the final state.
   let lines = raw.map((l) => {
     const parts = l.split('\r');
@@ -84,17 +126,12 @@ export function compressText(input: string, options: CompressOptions = {}): Comp
   lines = [];
   for (const l of out) {
     if (l === '' && lines[lines.length - 1] === '') continue;
-    lines.push(l.length > maxLen ? `${l.slice(0, maxLen)}... (+${l.length - maxLen} chars)` : l);
+    lines.push(l);
   }
   while (lines.length && lines[0] === '') lines.shift();
   while (lines.length && lines[lines.length - 1] === '') lines.pop();
 
-  if (lines.length > maxLines) {
-    const head = Math.ceil(maxLines * 0.6);
-    const tail = maxLines - head;
-    const omitted = lines.length - head - tail;
-    lines = [...lines.slice(0, head), `... ${omitted} lines omitted ...`, ...lines.slice(lines.length - tail)];
-  }
+  lines = limit(lines, maxLines, maxLen);
 
   return { text: lines.join('\n'), linesBefore, linesAfter: lines.length };
 }

@@ -74,7 +74,7 @@ Tip: add a line to your `AGENTS.md` / Cursor rules:
 | `find_symbol` | grep + opening every hit | just the definition of `parseConfig`, `UserService`, ... |
 | `search` | `grep -rn` with huge lines and `node_modules` noise | compact matches grouped by file, long lines shortened |
 | `tree` | `ls -R` / `find .` | a compact tree; ignored and huge folders summarised |
-| `compress` | pasting a full test/build/CI log | the same log without colours, progress bars, repeated lines and library stack frames |
+| `compress` | pasting a full test/build/CI log | the same log without colours, progress bars, repeated lines and library stack frames; `mode: "diff"` collapses lock and generated files in a git diff |
 | `savings` | — | how many tokens were saved this session, per tool |
 
 `outline` and `find_symbol` understand **JavaScript / TypeScript** (incl. JSX, Vue, Svelte files),
