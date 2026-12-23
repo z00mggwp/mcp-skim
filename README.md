@@ -4,7 +4,7 @@
 [![npm](https://img.shields.io/npm/v/mcp-skim.svg)](https://www.npmjs.com/package/mcp-skim)
 ![zero dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 
-**A local MCP server that makes AI coding agents read less.** Claude Code, Cursor, VS Code, Claude Desktop
+**A local MCP server that makes AI coding agents read less.** Cursor, VS Code
 and other MCP clients burn most of their context — and your usage limits — reading whole files to find
 one function, or scrolling through 2,000-line test logs. mcp-skim gives them tools to *skim* instead.
 
@@ -26,18 +26,9 @@ The agent sees the map (~320 tokens) and then reads only lines 116–127 — not
 
 ## Install
 
-### Claude Code
+### Any MCP client
 
-```sh
-claude mcp add skim -- npx -y mcp-skim
-```
-
-Run it from your project folder (the workspace defaults to the current directory), or pass a path:
-`claude mcp add skim -- npx -y mcp-skim /path/to/project`.
-
-### Claude Desktop
-
-`claude_desktop_config.json`:
+The workspace is the current directory, or the path you pass:
 
 ```json
 {
@@ -71,7 +62,7 @@ Run it from your project folder (the workspace defaults to the current directory
 }
 ```
 
-Tip: add a line to your `CLAUDE.md` / `AGENTS.md` / Cursor rules:
+Tip: add a line to your `AGENTS.md` / Cursor rules:
 *"Use the skim tools (outline, find_symbol, read_lines) before reading whole files."*
 
 ## Tools
