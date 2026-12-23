@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Ignore template and style declarations when outlining Vue and Svelte components.
+
 ### Added
 
 - Set a file size limit for scans and direct reads with `--max-file-size <KB>` or `MCP_SKIM_MAX_FILE_KB`.

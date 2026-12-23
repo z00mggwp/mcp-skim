@@ -90,6 +90,9 @@ Tip: add a line to your `CLAUDE.md` / `AGENTS.md` / Cursor rules:
 **Python, Go, Rust, Java, Kotlin, C#, PHP, Swift, Scala, Dart** and **Markdown**. More languages are
 [good first issues](https://github.com/z00mggwp/mcp-skim/labels/good%20first%20issue).
 
+In Vue and Svelte components, only declarations inside `<script>` blocks are indexed.
+Script setup and module blocks keep their original line numbers.
+
 Expose only some tools with `--tools outline,read_lines,find_symbol`.
 
 ## Benchmark

@@ -3,6 +3,54 @@ import { formatOutline, outline } from '../src/outline.js';
 
 const names = (src: string, path: string) => outline(src, path).map((i) => `${i.kind}:${i.name}`);
 
+describe('component scripts', () => {
+  it('keeps Vue script setup declarations at their original lines', () => {
+    const source = [
+      '<template>',
+      'function example() {}',
+      '</template>',
+      '<script setup',
+      '  lang="ts">',
+      'interface Props { title: string }',
+      'const save = () => {};',
+      '</script>',
+      '<style>',
+      'class Fake {}',
+      '</style>',
+    ].join('\r\n');
+    expect(outline(source, 'Form.vue').map(({ name, line }) => [name, line])).toEqual([
+      ['Props', 6], ['save', 7],
+    ]);
+  });
+
+  it('finds Svelte module and instance scripts, ignoring commented scripts', () => {
+    const source = [
+      '<!-- <script>',
+      'function hidden() {}',
+      '</script> -->',
+      '<script module>export function shared() {}</script>',
+      '<script>',
+      'function local() {}',
+      '</script>',
+      'function notCode() {}',
+    ].join('\n');
+    expect(outline(source, 'Card.svelte').map(({ name, line }) => [name, line])).toEqual([
+      ['shared', 4], ['local', 6],
+    ]);
+  });
+
+  it('keeps adjacent script blocks independent on the same line', () => {
+    const source = '<script>function a() {}</script><script setup>function b() {}</script>';
+    expect(outline(source, 'Card.vue').map(({ name, line }) => [name, line])).toEqual([
+      ['a', 1], ['b', 1],
+    ]);
+  });
+
+  it('returns no symbols for template-only components', () => {
+    expect(outline('<pre>\nclass Example {}\n</pre>', 'Demo.vue')).toEqual([]);
+  });
+});
+
 describe('outline — TypeScript / JavaScript', () => {
   const ts = [
     "import x from 'y';",

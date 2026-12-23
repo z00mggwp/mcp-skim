@@ -81,10 +81,38 @@ function extOf(path: string): string {
   return m ? m[1]!.toLowerCase() : '';
 }
 
+/** Match each script independently, keeping symbol locations relative to the component. */
+function outlineComponent(source: string): OutlineItem[] {
+  const start = /<!--[\s\S]*?-->|<script(?=[\s>])(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+  const end = /<\/script\s*>/gi;
+  let cursor = 0;
+  let offset = 0;
+  const items: OutlineItem[] = [];
+  for (let tag = start.exec(source); tag; tag = start.exec(source)) {
+    if (tag[0].startsWith('<!--') || tag[0].endsWith('/>')) continue;
+    for (; cursor < start.lastIndex; cursor++) {
+      if (source[cursor] === '\n') offset++;
+    }
+    end.lastIndex = start.lastIndex;
+    const close = end.exec(source);
+    const body = source.slice(start.lastIndex, close?.index);
+    for (const item of outlineLines(body, JS, offset)) items.push(item);
+    if (!close) break;
+    start.lastIndex = end.lastIndex;
+  }
+  return items;
+}
+
 /** Extracts declarations (classes, functions, methods, types, headings) from source text. */
 export function outline(source: string, path: string): OutlineItem[] {
-  const matchers = BY_EXT[extOf(path)];
+  const ext = extOf(path);
+  const matchers = BY_EXT[ext];
   if (!matchers) return [];
+  if (ext === 'vue' || ext === 'svelte') return outlineComponent(source);
+  return outlineLines(source, matchers, 0);
+}
+
+function outlineLines(source: string, matchers: Matcher[], offset: number): OutlineItem[] {
   const isMd = matchers === MD;
   const lines = source.split(/\r?\n/);
   const items: OutlineItem[] = [];
@@ -114,7 +142,7 @@ export function outline(source: string, path: string): OutlineItem[] {
       if (m.kind === 'method' && JS_METHOD_SKIP.has(name)) continue;
       const depth = isMd ? r[1]!.length - 1 : Math.min(6, Math.floor((/^\s*/.exec(line)![0].replace(/\t/g, '  ').length) / 2));
       const sig = line.trim().replace(/\s*\{\s*$/, '');
-      items.push({ line: i + 1, kind: m.kind, name, depth, signature: sig.length > 140 ? sig.slice(0, 137) + '...' : sig });
+      items.push({ line: offset + i + 1, kind: m.kind, name, depth, signature: sig.length > 140 ? sig.slice(0, 137) + '...' : sig });
       break;
     }
   }
