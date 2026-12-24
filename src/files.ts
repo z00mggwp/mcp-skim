@@ -75,15 +75,44 @@ export function globToRegExp(glob: string, anchored = glob.includes('/')): RegEx
 
 export type IgnoreFilter = (rel: string, isDir: boolean) => boolean;
 
-/** Rules of the workspace's root `.gitignore`. The last matching rule wins, as in git. */
+/**
+ * Rules of every `.gitignore` from the workspace root down to the folder of the path asked about.
+ * A deeper file wins over a higher one and, inside a file, the last matching rule wins, as in git.
+ */
 export function loadGitignore(root: string): IgnoreFilter {
+  const perFolder = new Map<string, IgnoreRule[]>();
+  const rulesIn = (folder: string) => {
+    let rules = perFolder.get(folder);
+    if (!rules) perFolder.set(folder, (rules = readRules(join(root, folder, '.gitignore'))));
+    return rules;
+  };
+  return (rel, isDir) => {
+    const parts = rel.split('/');
+    let ignored = false;
+    for (let depth = 0; depth < parts.length; depth++) {
+      const below = parts.slice(depth).join('/');
+      for (const r of rulesIn(parts.slice(0, depth).join('/'))) {
+        if ((isDir || !r.dirOnly) && r.re.test(below)) ignored = !r.negated;
+      }
+    }
+    return ignored;
+  };
+}
+
+interface IgnoreRule {
+  re: RegExp;
+  negated: boolean;
+  dirOnly: boolean;
+}
+
+function readRules(file: string): IgnoreRule[] {
   let text: string;
   try {
-    text = readFileSync(join(root, '.gitignore'), 'utf8');
+    text = readFileSync(file, 'utf8');
   } catch {
-    return () => false;
+    return [];
   }
-  const rules: { re: RegExp; negated: boolean; dirOnly: boolean }[] = [];
+  const rules: IgnoreRule[] = [];
   for (const raw of text.split(/\r?\n/)) {
     let line = raw.trimEnd();
     if (line === '' || line.startsWith('#')) continue;
@@ -97,13 +126,7 @@ export function loadGitignore(root: string): IgnoreFilter {
     if (line === '') continue;
     rules.push({ re: globToRegExp(line, anchored), negated, dirOnly });
   }
-  return (rel, isDir) => {
-    let ignored = false;
-    for (const r of rules) {
-      if ((isDir || !r.dirOnly) && r.re.test(rel)) ignored = !r.negated;
-    }
-    return ignored;
-  };
+  return rules;
 }
 
 export interface WalkOptions {

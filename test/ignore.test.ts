@@ -31,6 +31,18 @@ it('search skips .gitignore matches, honouring anchors and negation', async () =
   expect(out).not.toContain('debug.log');
 });
 
+it('honours a .gitignore in a subfolder, only below that folder', async () => {
+  mkdirSync(join(root, 'pkg', 'out-data'), { recursive: true });
+  writeFileSync(join(root, 'pkg', '.gitignore'), '/out-data/\n!debug.log\n');
+  writeFileSync(join(root, 'pkg', 'out-data', 'c.ts'), 'needle\n');
+  writeFileSync(join(root, 'pkg', 'debug.log'), 'needle\n');
+  const out = await call('search', { pattern: 'needle' });
+  expect(out).not.toContain('out-data');
+  expect(out).toContain('pkg/debug.log');
+  expect(out).not.toContain('src/debug.log');
+  rmSync(join(root, 'pkg'), { recursive: true });
+});
+
 it('tree skips .gitignore matches', async () => {
   const out = await call('tree', {});
   expect(out).not.toContain('debug.log');
