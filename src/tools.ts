@@ -55,15 +55,17 @@ const outlineTool: ToolDef = {
   description:
     'Show the structure of a source file (classes, functions, methods, types, markdown headings) with line numbers, ' +
     'instead of reading the whole file. Use it first, then read_lines for the part you need. ' +
+    'Give a folder to get a map of it: the top-level declarations of every source file. ' +
     'Supports JS/TS, Python, Go, Rust, Java, Kotlin, C#, PHP, Swift, Markdown.',
   inputSchema: {
     type: 'object',
-    properties: { path: { type: 'string', description: 'File path relative to the workspace root' } },
+    properties: { path: { type: 'string', description: 'File or folder path relative to the workspace root' } },
     required: ['path'],
   },
   run(args, ctx) {
     const path = str(args, 'path')!;
     const abs = safeResolve(ctx.root, path);
+    if (statSync(abs).isDirectory()) return repoMap(path, abs, ctx);
     const text = readText(abs, ctx.maxFileBytes);
     const lines = text.split(/\r?\n/).length;
     const full = estimateTokens(text);
@@ -80,6 +82,43 @@ const outlineTool: ToolDef = {
     return out;
   },
 };
+
+const MAP_LINES = 400;
+const MAP_PER_FILE = 12;
+
+/** One line per source file with its top-level declarations, so an agent can pick files without opening them. */
+function repoMap(path: string, abs: string, ctx: ToolContext): string {
+  const rows: string[] = [];
+  let files = 0;
+  let omitted = 0;
+  let baseline = 0;
+  for (const f of walkFiles(ctx.root, path, { maxFileBytes: ctx.maxFileBytes })) {
+    if (!supportsOutline(f.abs)) continue;
+    let text: string;
+    try {
+      if (isBinary(f.abs)) continue;
+      text = readText(f.abs, ctx.maxFileBytes);
+    } catch {
+      continue;
+    }
+    files++;
+    if (rows.length >= MAP_LINES) {
+      omitted++;
+      continue;
+    }
+    baseline += estimateTokens(text);
+    const top = outline(text, f.abs).filter((d) => d.depth === 0);
+    const names = top.slice(0, MAP_PER_FILE).map((d) => `${d.name}:${d.line}`);
+    if (top.length > MAP_PER_FILE) names.push(`+${top.length - MAP_PER_FILE} more`);
+    rows.push(names.length ? `${f.rel}  ${names.join(', ')}` : f.rel);
+  }
+  const head =
+    `${toRel(ctx.root, abs)}: ${files} source file${files === 1 ? '' : 's'} (name:line)` +
+    (omitted ? `, ${omitted} not shown; map a subfolder to see them` : '');
+  const out = [head, ...rows].join('\n');
+  ctx.stats.record('outline', out, baseline);
+  return out;
+}
 
 // ------------------------------------------------------------------ read_lines
 

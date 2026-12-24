@@ -51,6 +51,22 @@ beforeAll(() => {
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
+describe('outline of a folder', () => {
+  it('maps every source file to its top-level declarations', async () => {
+    const { text, isError } = await call('outline', { path: '.' });
+    expect(isError).toBe(false);
+    expect(text).toContain('3 source files');
+    expect(text).toMatch(/src\/service\.ts {2}Billing:1, parseConfig:\d+/);
+    expect(text).toContain('README.md  Demo:1');
+    expect(text).not.toContain('charge');
+    expect(text).not.toContain('node_modules');
+  });
+
+  it('refuses a folder outside the workspace', async () => {
+    expect((await call('outline', { path: '..' })).isError).toBe(true);
+  });
+});
+
 describe('MCP protocol', () => {
   it('initialize negotiates the protocol version', async () => {
     const res = (await server.handle({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } })) as {

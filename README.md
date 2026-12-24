@@ -69,7 +69,7 @@ Tip: add a line to your `AGENTS.md` / Cursor rules:
 
 | Tool | Use it instead of | What it returns |
 | --- | --- | --- |
-| `outline` | reading a whole file to understand it | classes, functions, methods, types, headings with line numbers |
+| `outline` | reading a whole file to understand it | classes, functions, methods, types, headings with line numbers; for a folder, a map of every source file |
 | `read_lines` | reading a whole file for one part | a numbered line range (max 400 lines) |
 | `find_symbol` | grep + opening every hit | just the definition of `parseConfig`, `UserService`, ... |
 | `search` | `grep -rn` with huge lines and `node_modules` noise | compact matches grouped by file, long lines shortened |
