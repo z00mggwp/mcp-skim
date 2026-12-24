@@ -52,3 +52,39 @@ describe('compressText', () => {
     expect(compressText(t).text).toBe(t);
   });
 });
+
+describe('library stack frames', () => {
+  it('folds Python library frames and keeps the frames of your code', () => {
+    const trace = [
+      'Traceback (most recent call last):',
+      '  File "/app/main.py", line 3, in <module>',
+      '    run()',
+      '  File "/usr/lib/python3.12/site-packages/lib/a.py", line 10, in run',
+      '    return go()',
+      '           ^^^^',
+      '  File "C:\\Py\\Lib\\site-packages\\lib\\b.py", line 20, in go',
+      '    raise ValueError("boom")',
+      'ValueError: boom',
+    ].join('\n');
+    expect(compressText(trace).text.split('\n')).toEqual([
+      'Traceback (most recent call last):',
+      '  File "/app/main.py", line 3, in <module>',
+      '    run()',
+      '  ... 2 library frames',
+      'ValueError: boom',
+    ]);
+  });
+
+  it('folds JDK and framework frames', () => {
+    const trace = [
+      'java.lang.IllegalStateException: boom',
+      '\tat com.example.Billing.charge(Billing.java:12)',
+      '\tat java.base/jdk.internal.reflect.Method.invoke(Method.java:580)',
+      '\tat org.junit.platform.engine.Runner.run(Runner.java:9)',
+      '\tat org.springframework.web.Servlet.doGet(Servlet.java:4)',
+    ].join('\n');
+    const text = compressText(trace).text;
+    expect(text).toContain('com.example.Billing.charge');
+    expect(text).toContain('... 3 library frames');
+  });
+});

@@ -25,6 +25,18 @@ function shape(line: string): string {
 }
 
 const NODE_MODULES_FRAME = /^\s*at\s.*(?:node_modules|node:internal|internal\/)/;
+// JVM frames of the JDK and of common frameworks and test runners.
+const JVM_FRAME = /^\s*at\s+(?:java|javax|jdk|sun|kotlin|scala|org\.(?:springframework|junit|gradle|apache)|com\.intellij)[.$/]/;
+const PY_LIBRARY_FRAME = /^\s*File ".*(?:[\\/](?:site|dist)-packages[\\/]|[\\/]lib[\\/]python\d|<frozen )[^"]*", line \d+/i;
+
+/** Number of lines taken by the Python library frame at `i` (its `File` line and the source below it), or 0. */
+function pythonFrame(lines: string[], i: number): number {
+  if (!PY_LIBRARY_FRAME.test(lines[i]!)) return 0;
+  const indent = lines[i]!.search(/\S/);
+  let j = i + 1;
+  while (j < lines.length && lines[j]!.search(/\S/) > indent && !/^\s*File "/.test(lines[j]!)) j++;
+  return j - i;
+}
 
 const GENERATED_FILE =
   /(?:^|\/)(?:package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|poetry\.lock|uv\.lock|Gemfile\.lock|composer\.lock|go\.sum)$|(?:^|\/)(?:dist|build)\/|\.min\.(?:js|css)$|\.map$/;
@@ -89,11 +101,26 @@ export function compressText(input: string, options: CompressOptions = {}): Comp
     const line = lines[i]!;
 
     // Library / runtime stack frames
-    if (NODE_MODULES_FRAME.test(line)) {
+    const isFrame = (l: string) => NODE_MODULES_FRAME.test(l) || JVM_FRAME.test(l);
+    if (isFrame(line)) {
       let j = i;
-      while (j < lines.length && NODE_MODULES_FRAME.test(lines[j]!)) j++;
+      while (j < lines.length && isFrame(lines[j]!)) j++;
       if (j - i > 1) {
         out.push(`${/^\s*/.exec(line)![0]}... ${j - i} library frames`);
+        i = j;
+        continue;
+      }
+    }
+
+    if (PY_LIBRARY_FRAME.test(line)) {
+      let j = i;
+      let frames = 0;
+      for (let n = pythonFrame(lines, j); n > 0; n = j < lines.length ? pythonFrame(lines, j) : 0) {
+        j += n;
+        frames++;
+      }
+      if (frames > 1) {
+        out.push(`${/^\s*/.exec(line)![0]}... ${frames} library frames`);
         i = j;
         continue;
       }

@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `compress` also folds library stack frames of Python and Java tracebacks.
 - `outline` on a folder returns a map: the top-level declarations of every source file.
 - `search`, `find_symbol` and `tree` skip what the `.gitignore` files of the workspace exclude.
 - `compress` has a `diff` mode that collapses lock, dist and minified files.
