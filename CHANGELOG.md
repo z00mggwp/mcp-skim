@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Globs and `.gitignore` rules understand brackets, such as `[Bb]in/`.
 - `compress` also folds library stack frames of Python and Java tracebacks.
 - `outline` on a folder returns a map: the top-level declarations of every source file.
 - `search`, `find_symbol` and `tree` skip what the `.gitignore` files of the workspace exclude.

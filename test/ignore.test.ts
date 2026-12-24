@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { compressText, createServer } from '../src/index.js';
+import { globToRegExp } from '../src/files.js';
 
 let root: string;
 
@@ -61,4 +62,11 @@ it('diff mode collapses lock files and leaves other hunks alone', () => {
   expect(out).toContain('package-lock.json: +2 -1 (collapsed)');
   expect(out).not.toContain('+more');
   expect(out).toContain('+x = 1;\n+x = 1;');
+});
+
+it('understands bracket patterns such as [Bb]in', () => {
+  expect(globToRegExp('[Bb]in', false).test('src/Bin')).toBe(true);
+  expect(globToRegExp('[Bb]in', false).test('tin')).toBe(false);
+  expect(globToRegExp('a[!0-9].tmp', false).test('ax.tmp')).toBe(true);
+  expect(globToRegExp('a[!0-9].tmp', false).test('a1.tmp')).toBe(false);
 });

@@ -60,7 +60,14 @@ export function globToRegExp(glob: string, anchored = glob.includes('/')): RegEx
         i += glob[i + 2] === '/' ? 2 : 1;
       } else re += '[^/]*';
     } else if (c === '?') re += '[^/]';
-    else if (c === '{') {
+    else if (c === '[' && glob.indexOf(']', i + 2) !== -1) {
+      // Character class, as in the `[Bb]in/` of Visual Studio's .gitignore
+      const end = glob.indexOf(']', i + 2);
+      const body = glob.slice(i + 1, end);
+      const negated = body.startsWith('!');
+      re += `[${negated ? '^/' : ''}${(negated ? body.slice(1) : body).replace(/[\\^[]/g, '\\$&')}]`;
+      i = end;
+    } else if (c === '{') {
       const end = glob.indexOf('}', i);
       if (end === -1) re += '\\{';
       else {
