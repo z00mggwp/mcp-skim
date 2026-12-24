@@ -66,6 +66,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck && npm test",
+    "prepare": "tsup",
     "prepublishOnly": "npm run check && npm run build"
   },
   "publishConfig": {

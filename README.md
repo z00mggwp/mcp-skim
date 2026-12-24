@@ -26,6 +26,10 @@ The agent sees the map (~320 tokens) and then reads only lines 116–127 — not
 
 ## Install
 
+Needs Node 18 or newer. `npx -y mcp-skim` runs the latest release on npm. For changes that are not
+released yet ([CHANGELOG](CHANGELOG.md)), use `github:z00mggwp/mcp-skim` in place of `mcp-skim`.
+On native Windows some clients cannot start `npx` directly: use `"command": "cmd"` and put `"/c", "npx"` first in `args`.
+
 ### Any MCP client
 
 The workspace is the current directory, or the path you pass:
