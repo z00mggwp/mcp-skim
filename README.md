@@ -144,6 +144,10 @@ await server.handle({ jsonrpc: '2.0', id: 1, method: 'tools/list' });
 New languages, smarter compression rules and real-world logs are very welcome — see
 [CONTRIBUTING.md](CONTRIBUTING.md) and the [good first issues](https://github.com/z00mggwp/mcp-skim/labels/good%20first%20issue).
 
+## Thanks
+
+- [@yasin-git](https://github.com/yasin-git): component script outlines for Vue and Svelte, configurable file size limits
+
 ## License
 
 MIT
