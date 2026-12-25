@@ -119,6 +119,7 @@ describe('outline — TypeScript / JavaScript', () => {
       '}',
     ].join('\n');
     expect(names(src, 'schema.ts')).toEqual([
+      'const:s',
       'method:string',
       'method:union',
       'method:legacy',
@@ -177,5 +178,50 @@ describe('outline — other languages', () => {
 
   it('unknown extension returns nothing', () => {
     expect(outline('function a() {}', 'x.txt')).toEqual([]);
+  });
+});
+
+describe('outline — declarations from real projects', () => {
+  it('finds generic arrows, one-line methods, CommonJS and exported constants', () => {
+    const source = [
+      'export const useThing = <T,>(x: T): T => x;',
+      'exports.bar = async (a) => {};',
+      'module.exports.foo = function () {};',
+      'export const router = createRouter({',
+      '  routes: [],',
+      '});',
+      'class A {',
+      '  private async load<K extends keyof T>(k: K): Promise<T[K]> {}',
+      '  get size(): number { return 1; }',
+      '  run() {',
+      '    register(() => {});',
+      '    expect(x).toEqual({ a: 1 });',
+      '  }',
+      '}',
+    ].join('\n');
+    expect(names(source, 'a.ts')).toEqual([
+      'function:useThing', 'function:bar', 'function:foo', 'const:router',
+      'class:A', 'method:load', 'method:size', 'method:run',
+    ]);
+  });
+
+  it('finds Java and C# members with generic return types and expression bodies', () => {
+    const source = [
+      'public final class Repo<T> {',
+      '    public Map<String, List<T>> findAll(int limit) throws IOException {',
+      '    protected override async Task<List<int>> LoadAsync<T>(T x) => null;',
+      '    public static <T> List<T> of(T item) {',
+      '    public int size() { return 0; }',
+      '    private static readonly Cache cache = Make(1);',
+      '}',
+      'internal readonly record struct Point(int X);',
+    ].join('\n');
+    expect(names(source, 'Repo.java')).toEqual(['class:Repo', 'method:findAll', 'method:LoadAsync', 'method:of', 'method:size', 'class:Point']);
+  });
+
+  it('finds Go generic types, Rust macros and a heading after a byte order mark', () => {
+    expect(names('type Set[T comparable] map[T]struct{}\ntype ID = string', 'a.go')).toEqual(['type:Set', 'type:ID']);
+    expect(names('macro_rules! my_macro { () => {} }', 'a.rs')).toEqual(['macro:my_macro']);
+    expect(names('\uFEFF# Title', 'a.md')).toEqual(['heading:Title']);
   });
 });

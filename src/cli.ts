@@ -1,8 +1,15 @@
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { serveStdio, SERVER_NAME, SERVER_VERSION } from './server.js';
+import { TOOLS } from './tools.js';
 
-const args = process.argv.slice(2);
+// `--tools=a,b` means the same as `--tools a,b`
+const args = process.argv.slice(2).flatMap((a) => (/^--[a-z-]+=/.test(a) ? [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] : [a]));
+
+function fail(message: string): never {
+  process.stderr.write(`${SERVER_NAME}: ${message}\n`);
+  process.exit(1);
+}
 
 if (args.includes('--help') || args.includes('-h')) {
   process.stderr.write(
@@ -21,6 +28,14 @@ if (args.includes('--version') || args.includes('-v')) {
 
 const toolsIdx = args.indexOf('--tools');
 const tools = toolsIdx !== -1 ? args[toolsIdx + 1]?.split(',').map((s) => s.trim()) : undefined;
+const unknown = args.find((a) => a.startsWith('--') && a !== '--tools' && a !== '--max-file-size');
+if (unknown) fail(`unknown option ${unknown} (see --help)`);
+if (toolsIdx !== -1) {
+  // A misspelt name would otherwise leave the client with no tools and no reason why.
+  const known = TOOLS.map((t) => t.name);
+  const wrong = tools?.filter((name) => !known.includes(name)) ?? [''];
+  if (wrong.length) fail(`unknown tool "${wrong[0]}" in --tools. Tools: ${known.join(', ')}`);
+}
 const sizeIdx = args.indexOf('--max-file-size');
 const size = sizeIdx === -1 ? process.env.MCP_SKIM_MAX_FILE_KB : (args[sizeIdx + 1] ?? '');
 const maxFileBytes = size === undefined ? undefined : Number(size) * 1000;

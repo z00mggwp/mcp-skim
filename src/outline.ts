@@ -19,8 +19,14 @@ const JS: Matcher[] = [
   { kind: 'function', re: new RegExp(String.raw`^\s*(?:export\s+)?(?:default\s+)?(?:declare\s+)?(?:async\s+)?function\s*\*?\s*(${ID})`) },
   {
     kind: 'function',
-    re: new RegExp(String.raw`^\s*(?:export\s+)?(?:const|let|var)\s+(${ID})\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|(?:\([^)]*\)|${ID})\s*(?::\s*[^=]+)?=>)`),
+    re: new RegExp(String.raw`^\s*(?:export\s+)?(?:const|let|var)\s+(${ID})\s*(?::[^=]+)?=\s*(?:async\s+)?(?:function\b|(?:<.*?>\s*)?(?:\([^)]*\)|${ID})\s*(?::\s*[^=]+)?=>)`),
   },
+  {
+    kind: 'function',
+    re: new RegExp(String.raw`^(?:module\.)?exports\.(${ID})\s*=\s*(?:async\s+)?(?:function\b|(?:\([^)]*\)|${ID})\s*=>)`),
+  },
+  // Any other exported constant: a router, a store, a schema, a wrapped component
+  { kind: 'const', re: new RegExp(String.raw`^\s*export\s+(?:const|let|var)\s+(${ID})`) },
   { kind: 'interface', re: new RegExp(String.raw`^\s*(?:export\s+)?(?:declare\s+)?interface\s+(${ID})`) },
   { kind: 'type', re: new RegExp(String.raw`^\s*(?:export\s+)?(?:declare\s+)?type\s+(${ID})\s*(?:<[^=]*>)?\s*=`) },
   { kind: 'enum', re: new RegExp(String.raw`^\s*(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+(${ID})`) },
@@ -31,7 +37,7 @@ const JS: Matcher[] = [
   },
   {
     kind: 'method',
-    re: new RegExp(String.raw`^\s+(?:(?:public|private|protected|static|async|readonly|override|abstract|get|set)\s+)*\*?(${ID}|#${ID})\s*(?:<.*>)?\s*\([^)]*\)?\s*(?::\s*[^{;]+)?\{\s*$`),
+    re: new RegExp(String.raw`^\s+(?:(?:public|private|protected|static|async|readonly|override|abstract|get|set)\s+)*\*?(${ID}|#${ID})\s*(?:<.*>)?\s*(?:\([^)]*\)?\s*(?::\s*[^{;]+)?\{\s*$|\([^()]*\)\s*(?::\s*[^{;=]+)?\{.*\}\s*$)`),
   },
 ];
 
@@ -42,10 +48,11 @@ const PY: Matcher[] = [
 
 const GO: Matcher[] = [
   { kind: 'function', re: /^func\s+(?:\([^)]*\)\s*)?(\w+)/ },
-  { kind: 'type', re: /^type\s+(\w+)\s+/ },
+  { kind: 'type', re: /^type\s+(\w+)(?:\[.*?\])?[\s=]/ },
 ];
 
 const RUST: Matcher[] = [
+  { kind: 'macro', re: /^\s*macro_rules!\s+(\w+)/ },
   { kind: 'function', re: /^\s*(?:pub(?:\([^)]*\))?\s+)?(?:const\s+)?(?:async\s+)?(?:unsafe\s+)?fn\s+(\w+)/ },
   { kind: 'struct', re: /^\s*(?:pub(?:\([^)]*\))?\s+)?struct\s+(\w+)/ },
   { kind: 'enum', re: /^\s*(?:pub(?:\([^)]*\))?\s+)?enum\s+(\w+)/ },
@@ -53,11 +60,20 @@ const RUST: Matcher[] = [
   { kind: 'impl', re: /^\s*impl(?:<[^>]*>)?\s+(?:[\w:<>, ]+\s+for\s+)?([\w:]+)/ },
 ];
 
+// A type as Java or C# writes it: `int`, `String[]`, `Map<String, List<T>>`, `Task<int>?`
+const C_TYPE = String.raw`[\w.?]+(?:<[^()=;{}]*>)?[\[\]?*]*`;
+
 const C_LIKE: Matcher[] = [
-  { kind: 'class', re: /^\s*(?:(?:public|private|protected|internal|static|abstract|final|sealed|partial|open|data)\s+)*(?:class|interface|enum|record|struct|object)\s+(\w+)/ },
+  {
+    kind: 'class',
+    re: /^\s*(?:(?:public|private|protected|internal|static|abstract|final|sealed|partial|open|data|readonly|ref)\s+)*(?:class|interface|enum|record(?:\s+(?:struct|class))?|struct|object|trait)\s+(\w+)/,
+  },
   {
     kind: 'method',
-    re: /^\s*(?:(?:public|private|protected|internal|static|final|abstract|override|virtual|async|synchronized|suspend|fun|function)\s+)+(?:[\w<>[\],.?]+\s+)?(\w+)\s*\([^)]*\)?[^;]*$/,
+    // Ends in a body or a parameter list that goes on, or is an `=>` one-liner; a plain `...;` is not a declaration.
+    re: new RegExp(
+      String.raw`^\s*(?:(?:public|private|protected|internal|static|final|abstract|override|virtual|async|synchronized|suspend|fun|function)\s+)+(?:<[^()=;{}]*>\s+)?(?:${C_TYPE}\s+)?(\w+)\s*(?:<[^()=;{}]*>)?\s*\((?:[^;]*$|[^;{]*\)\s*=>|[^;{=]*\)[^;{=]*\{.*\}\s*$)`,
+    ),
   },
 ];
 
@@ -114,7 +130,7 @@ export function outline(source: string, path: string): OutlineItem[] {
 
 function outlineLines(source: string, matchers: Matcher[], offset: number): OutlineItem[] {
   const isMd = matchers === MD;
-  const lines = source.split(/\r?\n/);
+  const lines = source.replace(/^\uFEFF/, '').split(/\r?\n/);
   const items: OutlineItem[] = [];
   let inFence = false;
   let inBlockComment = false;

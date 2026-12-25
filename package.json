@@ -1,13 +1,12 @@
 {
   "name": "mcp-skim",
   "version": "0.1.0",
-  "description": "Local MCP server that cuts token usage for Claude Code, Cursor and other AI coding agents: file outlines, line ranges, symbol lookup, compact search and log compression. Read-only, zero dependencies.",
+  "description": "Local MCP server that cuts token usage for Cursor, VS Code and other AI coding agents: file outlines, line ranges, symbol lookup, compact search and log compression. Read-only, zero dependencies.",
   "keywords": [
     "mcp",
     "mcp-server",
     "model-context-protocol",
-    "claude",
-    "claude-code",
+    "vscode",
     "cursor",
     "tokens",
     "token-usage",

@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- `outline` and `find_symbol` no longer miss generic arrow functions, one-line methods, CommonJS exports,
+  exported constants, Java/C# methods with generic return types, C# `record struct`, Go generic types and Rust macros.
+- A misspelt `--tools` name or unknown option is reported at startup instead of leaving no tools.
 - Ignore template and style declarations when outlining Vue and Svelte components.
 
 ### Added
