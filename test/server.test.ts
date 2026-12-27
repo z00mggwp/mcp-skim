@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, serveStdio, type SkimServer } from '../src/index.js';
+import { safeResolve, toRel } from '../src/files.js';
 
 it('applies the configured file size limit to scans and direct reads', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'skim-size-'));
@@ -50,6 +51,35 @@ beforeAll(() => {
 });
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+describe('workspace paths', () => {
+  it('round-trips native absolute paths to relative paths with forward slashes', () => {
+    const file = realpathSync(join(root, 'src', 'lib', 'util.ts'));
+    expect(safeResolve(root, file)).toBe(file);
+    expect(toRel(root, file)).toBe('src/lib/util.ts');
+    expect(toRel(root, safeResolve(root, '.'))).toBe('.');
+  });
+
+  it.runIf(process.platform === 'win32')('accepts backslashes, mixed separators and drive-qualified input', async () => {
+    const file = realpathSync(join(root, 'src', 'lib', 'util.ts'));
+    const drivePath = file.replace(/^[A-Z]:/i, (drive) => drive.toLowerCase());
+    for (const path of ['src\\lib\\util.ts', 'src\\lib/util.ts', drivePath]) {
+      const resolved = safeResolve(root, path);
+      expect(toRel(root, resolved)).toBe('src/lib/util.ts');
+      const result = await call('read_lines', { path, start: 1 });
+      expect(result.isError).toBe(false);
+      expect(result.text).toMatch(/^src\/lib\/util\.ts lines 1-/);
+    }
+  });
+
+  it('uses the same relative path in folder outlines, search results and symbol locations', async () => {
+    const folder = await call('outline', { path: join('src', 'lib') });
+    expect(folder.text).toMatch(/^src\/lib: 1 source file/);
+    expect(folder.text).toContain('src/lib/util.ts');
+    expect((await call('search', { pattern: 'TODO_MARKER' })).text).toContain('src/lib/util.ts\n');
+    expect((await call('find_symbol', { name: 'TODO_MARKER' })).text).toContain('src/lib/util.ts:1');
+  });
+});
 
 describe('outline of a folder', () => {
   it('maps every source file to its top-level declarations', async () => {
