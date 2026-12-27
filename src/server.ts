@@ -5,7 +5,7 @@ import { Stats } from './tokens.js';
 import { ArgError, TOOLS, type ToolContext } from './tools.js';
 
 export const SERVER_NAME = 'mcp-skim';
-export const SERVER_VERSION = '0.1.0';
+export const SERVER_VERSION = '0.2.0';
 const SUPPORTED_PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
 type Id = string | number | null;

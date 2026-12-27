@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-27
+
 ### Fixed
 
 - `outline` and `find_symbol` no longer miss generic arrow functions, one-line methods, CommonJS exports,
@@ -31,5 +33,6 @@ All notable changes to this project are documented here. The format follows
 - Workspace confinement (including symlinks), ignored folders, binary and large-file skipping.
 - `--tools` flag to expose a subset of tools; library API (`createServer`, `outline`, `compressText`).
 
-[Unreleased]: https://github.com/z00mggwp/mcp-skim/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/z00mggwp/mcp-skim/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/z00mggwp/mcp-skim/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/z00mggwp/mcp-skim/releases/tag/v0.1.0

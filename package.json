@@ -1,6 +1,6 @@
 {
   "name": "mcp-skim",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Local MCP server that cuts token usage for Cursor, VS Code and other AI coding agents: file outlines, line ranges, symbol lookup, compact search and log compression. Read-only, zero dependencies.",
   "keywords": [
     "mcp",
