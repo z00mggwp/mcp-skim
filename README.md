@@ -150,6 +150,7 @@ New languages, smarter compression rules and real-world logs are very welcome â€
 
 ## Thanks
 
+- [@jintkim12](https://github.com/jintkim12): Windows path tests
 - [@yasin-git](https://github.com/yasin-git): component script outlines for Vue and Svelte, configurable file size limits
 
 ## License
