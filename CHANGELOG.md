@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `compress` no longer folds a handful of errors that differ only by line number; up to twenty are kept before folding.
+
 ### Added
 
 - Tests for Windows drive letters, mixed path separators and consistent workspace-relative paths in tool output.

@@ -18,6 +18,16 @@ describe('compressText', () => {
     expect(r.text.split('\n')).toEqual(['boot', lines[0], '... 98 similar lines', lines[99], 'ERROR: database timeout']);
   });
 
+  it('keeps every error when a few differ only by position', () => {
+    const errors = [12, 40, 77, 90, 131].map((n) => `src/app.ts(${n},5): error TS2304: Cannot find name 'x'.`);
+    expect(compressText(errors.join('\n')).text).toBe(errors.join('\n'));
+  });
+
+  it('still folds a flood of similar errors, keeping the first twenty and the last', () => {
+    const errors = Array.from({ length: 100 }, (_, i) => `ERROR: request ${i} timed out`);
+    expect(compressText(errors.join('\n')).text.split('\n')).toEqual([...errors.slice(0, 20), '... 79 similar lines', errors[99]]);
+  });
+
   it('keeps the error and app frames, folds library frames', () => {
     const trace = [
       'TypeError: Cannot read properties of undefined',

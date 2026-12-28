@@ -24,6 +24,10 @@ function shape(line: string): string {
     .replace(/\d+(?:[.:,]\d+)*/g, '#');
 }
 
+// Lines that report a problem differ only by position ("a.ts(10,5): error ...") and each one matters.
+const PROBLEM_LINE = /\b(?:error|fail(?:ed|ure|ing)?|fatal|panic|exception)\b|[a-z](?:Error|Exception)\b|[✕✗✖]/i;
+const PROBLEMS_KEPT = 20;
+
 const NODE_MODULES_FRAME = /^\s*at\s.*(?:node_modules|node:internal|internal\/)/;
 // JVM frames of the JDK and of common frameworks and test runners.
 const JVM_FRAME = /^\s*at\s+(?:java|javax|jdk|sun|kotlin|scala|org\.(?:springframework|junit|gradle|apache)|com\.intellij)[.$/]/;
@@ -139,8 +143,9 @@ export function compressText(input: string, options: CompressOptions = {}): Comp
     const sh = shape(line);
     j = i + 1;
     while (j < lines.length && lines[j] !== '' && shape(lines[j]!) === sh) j++;
-    if (j - i > 3 && line !== '') {
-      out.push(line, `... ${j - i - 2} similar lines`, lines[j - 1]!);
+    const head = PROBLEM_LINE.test(line) ? PROBLEMS_KEPT : 1;
+    if (j - i > head + 2 && line !== '') {
+      out.push(...lines.slice(i, i + head), `... ${j - i - head - 1} similar lines`, lines[j - 1]!);
       i = j;
       continue;
     }
