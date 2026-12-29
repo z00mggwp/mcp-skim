@@ -82,7 +82,7 @@ Tip: add a line to your `AGENTS.md` / Cursor rules:
 | `savings` | — | how many tokens were saved this session, per tool |
 
 `outline` and `find_symbol` understand **JavaScript / TypeScript** (incl. JSX, Vue, Svelte files),
-**Python, Go, Rust, Java, Kotlin, C#, PHP, Swift, Scala, Dart** and **Markdown**. More languages are
+**Python, Ruby** (`.rb` and `.rake`), **Go, Rust, Java, Kotlin, C#, PHP, Swift, Scala, Dart** and **Markdown**. More languages are
 [good first issues](https://github.com/z00mggwp/mcp-skim/labels/good%20first%20issue).
 
 In Vue and Svelte components, only declarations inside `<script>` blocks are indexed.
