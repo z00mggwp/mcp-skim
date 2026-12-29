@@ -151,6 +151,37 @@ describe('outline — other languages', () => {
     expect(names(py, 'x.py')).toEqual(['class:A', 'function:m', 'function:run']);
   });
 
+  it('finds Ruby declarations and skips calls, blocks and comments', () => {
+    const ruby = [
+      'module Catalog',
+      '  class Item < Record',
+      '    def self.build(name)',
+      '      new(name)',
+      '    end',
+      '    def ready? = true',
+      '    def save!; end',
+      '    def name=(value); end',
+      '    items.each do |item|',
+      '      item.save! if item.ready?',
+      '    end',
+      '    # def old_method',
+      '=begin',
+      'def hidden',
+      '=end',
+      '  end',
+      'end',
+    ].join('\n');
+    expect(names(ruby, 'item.rb')).toEqual([
+      'module:Catalog', 'class:Item', 'method:build', 'method:ready?', 'method:save!', 'method:name=',
+    ]);
+    expect(outline(ruby, 'item.rb')[2]).toMatchObject({ line: 3, depth: 2, signature: 'def self.build(name)' });
+  });
+
+  it('outlines Ruby methods in rake files without treating tasks as declarations', () => {
+    const rake = ['task :deploy do', '  deploy', 'end', 'def deploy', 'end'].join('\n');
+    expect(names(rake, 'deploy.rake')).toEqual(['method:deploy']);
+  });
+
   it('go', () => {
     const go = ['package main', 'type Server struct {}', 'func (s *Server) Start() error {', '}', 'func main() {', '}'].join('\n');
     expect(names(go, 'x.go')).toEqual(['type:Server', 'function:Start', 'function:main']);

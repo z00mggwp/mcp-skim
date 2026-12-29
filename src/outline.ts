@@ -46,6 +46,12 @@ const PY: Matcher[] = [
   { kind: 'function', re: /^\s*(?:async\s+)?def\s+(\w+)/ },
 ];
 
+const RUBY: Matcher[] = [
+  { kind: 'class', re: /^\s*class\s+([A-Z]\w*(?:::[A-Z]\w*)*)/ },
+  { kind: 'module', re: /^\s*module\s+([A-Z]\w*(?:::[A-Z]\w*)*)/ },
+  { kind: 'method', re: /^\s*def\s+(?:self\.)?([A-Za-z_]\w*[!?=]?)(?=[\s(;#]|$)/ },
+];
+
 const GO: Matcher[] = [
   { kind: 'function', re: /^func\s+(?:\([^)]*\)\s*)?(\w+)/ },
   { kind: 'type', re: /^type\s+(\w+)(?:\[.*?\])?[\s=]/ },
@@ -82,6 +88,7 @@ const MD: Matcher[] = [{ kind: 'heading', re: /^(#{1,6})\s+(.+?)\s*#*\s*$/, name
 const BY_EXT: Record<string, Matcher[]> = {
   js: JS, jsx: JS, mjs: JS, cjs: JS, ts: JS, tsx: JS, mts: JS, cts: JS, vue: JS, svelte: JS,
   py: PY, pyi: PY,
+  rb: RUBY, rake: RUBY,
   go: GO,
   rs: RUST,
   java: C_LIKE, kt: C_LIKE, kts: C_LIKE, cs: C_LIKE, php: C_LIKE, swift: C_LIKE, scala: C_LIKE, dart: C_LIKE,
@@ -139,6 +146,13 @@ function outlineLines(source: string, matchers: Matcher[], offset: number): Outl
     if (isMd) {
       if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
       if (inFence) continue;
+    } else if (matchers === RUBY) {
+      // Ruby block comment markers start in column one.
+      if (/^=begin(?:\s|$)/.test(line)) inBlockComment = true;
+      if (inBlockComment) {
+        if (/^=end(?:\s|$)/.test(line)) inBlockComment = false;
+        continue;
+      }
     } else {
       const t = line.trim();
       if (inBlockComment) {

@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Ruby classes, modules and methods in `.rb` and `.rake` files for `outline` and `find_symbol`.
 - Tests for Windows drive letters, mixed path separators and consistent workspace-relative paths in tool output.
 
 ## [0.2.0] - 2026-12-27
